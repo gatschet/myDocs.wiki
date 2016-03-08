@@ -8,6 +8,7 @@ There are two way to make a one-to-one relationship:
 
 == Normal OneToOne Realationship ==
 
+[[https://github.com/gatschet/repository/myDocs/master/OneToOneNormal.png|alt=octocat]]
 [[Image:OneToOneNormal.png|250px]]
 
 
