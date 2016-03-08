@@ -1,0 +1,221 @@
+= SaltStack = 
+
+
+== Start with SaltStack ==
+From [http://www.saltstack.com/community/ http://www.saltstack.com/community/]:
+
+''SaltStack takes a new approach to infrastructure management by developing software that is easy enough to get running in seconds, scalable enough to manage tens of thousands of servers, and fast enough to control and communicate with them in milliseconds. SaltStack delivers a dynamic infrastructure communication bus used for orchestration, remote execution, configuration management and much more. The Salt open source project was launched in 2011 and today is the fastest-growing, most-active configuration management / systems management project in the world. SaltStack is the company responsible for keeping the Salt project healthy and dynamic. Salt remains 100% open.''
+
+
+To get started with saltStack the best way is to work throught “Getting Started” on [http://docs.saltstack.com/en/latest/ http://docs.saltstack.com/en/latest/]. There is also a documentation available. Unfortunately the documentation is poor and not easy to read!
+
+
+A good way to start with saltstack is to watch the "getting started video" on 
+
+[https://www.youtube.com/watch?v=mXjLhFUruzA https://www.youtube.com/watch?v=mXjLhFUruzA]:
+
+== Set up a Saltstack master server on debian ==
+
+For wheezy, the following line is needed in either /etc/apt/sources.list or a file in /etc/apt/sources.list.d:
+
+  deb http://debian.saltstack.com/debian wheezy-saltstack main
+
+
+You will need to import the key used for signing:
+
+  wget -q -O- "http://debian.saltstack.com/debian-salt-team-joehealy.gpg.key" | apt-key add -
+
+
+Update the package database:
+
+  apt-get update
+
+
+Install the Salt master from the repository with the apt-get command:
+
+  apt-get install salt-master
+
+
+Checkout files from git and copy the files to srv/ folder of your saltMaster
+
+  ~/TEMP/$ git clone yoda:/srv/git/saltmaster.git
+
+Change in the master configuration file the following lines:
+
+  nano /etc/salt/master
+
+Changes:
+
+  # The address of the interface to bind to
+  interface: 192.168.XX.YYY
+
+  file_roots:
+    base:
+      - /srv/salt
+
+  pillar_roots:
+    base:
+      - /srv/pillar
+
+You can now start the saltMaster
+
+In daemon mode (in the background)
+
+  salt-master -d
+
+or in debug mode:
+
+  salt-master --log-level=debug
+
+
+== Set up a Saltstack client (minion) server on debian ==
+
+For wheezy, the following line is needed in either /etc/apt/sources.list or a file in /etc/apt/sources.list.d:
+
+  deb http://debian.saltstack.com/debian wheezy-saltstack main
+
+
+You will need to import the key used for signing:
+
+  wget -q -O- "http://debian.saltstack.com/debian-salt-team-joehealy.gpg.key" | apt-key add -
+
+
+Update the package database:
+
+  apt-get update
+
+
+Install the Salt minion from the repository with the apt-get command:
+
+  apt-get install salt-minion
+
+  apt-get install salt-call
+
+Change the hostname of your server be editing /etc/hostname
+
+  nano /etc/hostname
+
+  myminionname.mycompany.com
+
+and change the in the /etc/hosts file the hostname and the hostname to your saltmaster
+
+  nano /etc/hosts
+
+  127.0.0.1       localhost
+  127.0.1.1       myminionname.mycompany.com myminionname
+  192.168.XX.YYY  salt.mycompany.com     salt
+  
+  # The following lines are desirable for IPv6 capable hosts
+  ::1     localhost ip6-localhost ip6-loopback
+  ff02::1 ip6-allnodes
+  ff02::2 ip6-allrouters
+
+Change in the minion configuration the following lines:
+
+  nano /etc/salt/minion
+
+The hostname must be the same as in the /etc/hosts file:
+
+  # Set the location of the salt master server, if the master server cannot be 
+  # resolved, then the minion will fail to start. 
+  master: salt
+
+If minion was already started, it write his name to the file "/etc/salt/minion_id". You must change them to the same name as the hostname. Change id to "myminionname.mycompany.com"
+
+  nano /etc/salt/minion_id 
+
+
+The you must restart your minion:
+
+  root@projectdemo3:~# pkill salt-minion 
+  root@projectdemo3:~# salt-minion -d
+
+==Key management==
+Salt uses AES encryption for all communication between the Master and the Minion. This ensures that the commands sent to the Minions cannot be tampered with, and that communication between Master and Minion is authenticated through trusted, accepted keys.
+
+Before commands can be sent to a Minion, its key must be accepted on the Master. 
+Run the salt-key command to list the keys known to the '''Salt Master''':
+
+  root@salt:/srv# salt-key -L
+
+You will get the following output
+
+  Accepted Keys:
+  Unaccepted Keys:
+  myminionname.mycompany.com
+  Rejected Keys:
+
+The salt master can no accept the key by
+
+  salt-key -a myminionname.mycompany.com
+
+or he can accept all key by
+
+  salt-key -A
+
+When running salt-key -L your should get now the output:
+
+  Accepted Keys:
+  myminionname.mycompany.com
+  Unaccepted Keys:
+  Rejected Keys:
+
+
+
+==Running salt ==
+
+=== Running salt on salt master ===
+With the command
+
+  salt '*' state.highstate
+
+on your salt master server, '''all accepted minions''' will be putted to the highstate. This means all scripts defined in the /srv/salt/top.sls will be executed.
+
+For example, if our top.sls file looks like that
+
+  base:
+   '*':
+     - postgres
+     - jboss
+     - project
+     - proftpd
+
+on all minions, first a postgres server and then a jboss, a project and proftpd server will be checked, installed or updated...
+
+If we want to run this on just one server we can change the top file to
+
+  base:
+   'myminionname.mycompany.com':
+     - postgres
+     - jboss
+     - project
+     - proftpd
+
+or running the salt with
+
+  salt 'myminionname.mycompany.com' state.highstate
+
+=== Running salt-call on salt minion ===
+
+The salt-call command is used to run module functions locally on a minion instead of executing them from the master.
+
+This can be helpful for debugging.
+
+When creating your state tree, it is generally recommended to invoke state.highstate with salt-call. This displays far more information about the highstate execution than calling it remotely. For even more verbosity, increase the loglevel with the same argument as salt-minion:
+
+  salt-call -l debug state.highstate
+
+
+=== Reach a salt state on salt minion ===
+
+To drop all event and kpi's on minion execute:
+
+  sudo salt-call -l debug state.sls dropEvgKpi
+
+To drop whole DB on minion execute:
+
+  sudo salt-call -l debug state.sls dropdb
+
+Make a Eva+ lite (from Eva+ hightstate):
+
+  sudo salt-call -l debug state.sls doLite
