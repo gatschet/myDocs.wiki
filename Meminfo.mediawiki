@@ -1,0 +1,177 @@
+= Postgresql RAM problem=
+
+
+Postgresql RAM problem
+
+
+If your application is running on a server with our postgressql database we can check the free and available ram on system by
+
+
+    free
+
+
+This command shows something like that:
+
+
+              total       used       free     shared    buffers     cached
+     
+ Mem:      12294988   12132160     162828          0      23572    4920904
+ 
+ -/+ buffers/cache:    7187684    5107304
+  
+ Swap:      7811064      21484    7789580
+
+
+
+This shows that we have total memory of 12 GiB ram and we use 12 GiB ram at the moment. It looks, that we have a big problem!
+
+
+This pages gives a first answer where the problem could be:
+
+
+[http://stackoverflow.com/questions/131303/how-to-measure-actual-memory-usage-of-an-application-or-process http://stackoverflow.com/questions/131303/how-to-measure-actual-memory-usage-of-an-application-or-process]
+
+
+[http://virtualthreads.blogspot.ch/2006/02/understanding-memory-usage-on-linux.html http://virtualthreads.blogspot.ch/2006/02/understanding-memory-usage-on-linux.html]
+
+
+In sum this pages tell us that ?free? and other tools who are using ?ps? command might give wrong answers if pages are shared, for example by several threads or by using dynamically linked libraries. In addition, it does not reflect the actual amount of memory used by the application, only the amount of memory reserved for it.
+
+
+This is the case with postgresql! For more information see:
+
+
+[http://www.depesz.com/2012/06/09/how-much-ram-is-postgresql-using/ http://www.depesz.com/2012/06/09/how-much-ram-is-postgresql-using/]
+
+
+So to analyze how much ram is using it is better to use the python script:
+
+
+[http://koltsoff.com/pub/meminfo/ http://koltsoff.com/pub/meminfo/]
+
+
+  wget http://koltsoff.com/pub/meminfo/releases/meminfo-1.0.2.tar.gz
+
+
+  tar -zxvf meminfo-1.0.2.tar.gz
+
+
+By the help of this script we receive something like that:
+
+
+ root@r14h0705:~# python /home/r14h0705/meminfo-1.0.2/meminfo.py 
+ 
+ Report generated at 2014-08-14 10:51:48
+ 
+ 
+ 
+ System wide memory information:
+ 
+ <nowiki>-------------------------------
+</nowiki>
+ <nowiki>RAM: 12006.82 MiB (4972.14 free [41.41%])
+</nowiki>
+ <nowiki>Swap: 7627.99 MiB (7606.91 free [99.72%])
+</nowiki>
+ 
+ 
+ Process memory usage sorted by unique resident set size (in KiB):
+ 
+ <nowiki>-----------------------------------------------------------------
+</nowiki>
+   PID        UID    URES   SHR    VIRT  data  exe hwres lckd   lib   pte stack virt-p  MINFLT MAJFLT C#    Started S CMD (n threads)
+ 
+ 15569       root 7032596  7040 7986524    -1    4    -1    0 21364 14328   136     -1 2195941    347  3   15:15:42 S java (60 T)
+ 
+ 29621   postgres    4124 28328  106408  4716 5236 32500    0  9312   208   196 106804    8342      0  3   10:43:17 S postgres
+ 
+ 27619   postgres    4116 18516  106944  5252 5236 23436    0  9312   208   196 108896   11524      8  0   08:00:12 S postgres
+ 
+ 29668   postgres    4112 28316  106404  4712 5236 32428    0  9312   208   196 106808    8308      0  1   10:48:17 S postgres
+ 
+ 29637   postgres    4040 28320  106392  4700 5236 32360    0  9312   208   196 106792    8413      0  2   10:45:47 S postgres
+ 
+ 29684   postgres    4032 28064  106388  4696 5236 32096    0  9312   208   196 106788    8509      0  0   10:50:47 S postgres
+ 
+ 29667   postgres    3160 25336  105616  3924 5236 28616    0  9312   208   196 106040    7372      0  0   10:48:17 S postgres
+ 
+ 29688       root    2984  2160   24260  2948 2396  5220    0  2468    68   136  24644    1693      0  1   10:51:48 R python
+ 
+ 27618   postgres    2900  5428  105476  3784 5236  8328    0  9312   180   196 105476    2078     23  0   08:00:11 S postgres
+ 
+ 29666   postgres    1380  2172  103840  2148 5236  3552    0  9312   172   196 103840     861      0  2   10:48:17 S postgres
+ 
+ 29665   postgres    1380  2172  103840  2148 5236  3552    0  9312   172   196 103840     862      0  1   10:48:17 S postgres
+ 
+ 29664   postgres    1380  2164  103840  2148 5236  3544    0  9312   172   196 103840     861      0  0   10:48:17 S postgres
+ 
+ 29663   postgres    1380  2168  103840  2148 5236  3548    0  9312   172   196 103840     862      0  2   10:48:17 S postgres
+ 
+ 29662   postgres    1364  2232  103840  2148 5236  3596    0  9312   172   196 103840     889      0  1   10:48:17 S postgres
+ 
+ 27668       root    1236  3192   80376  1240  496  4428    0  5908   164   136  80376    1434      3  2   08:04:25 S sshd
+ 
+ 29080       root     872  3180   79804   668  496  4052    0  5908   164   136  79808    1316      0  3   09:43:35 S sshd
+ 
+ 27697       root     724  1672   19656   612  916  2400    0  2024    60   136  19720    7575     12  2   08:05:36 S bash
+ 
+ 2199       root     628   928  118768 91144  348  1888    0  2440    88   136 184112     769     27  1 2014-08-12 S rsyslogd (4 T)
+ 
+  2534   postgres     596  7704  103624  1932 5236  8300    0  9312   200   196 103628   30132      4  1 2014-08-12 S postgres
+ 
+  2535   postgres     452   420   71184  1076 5236  1852    0  9312   140   196 102616   16135      1  1 2014-08-12 S postgres
+ 
+  2532   postgres     356 26596  102616   924 5236 26952    0  9312   196   196 102620    6738      1  1 2014-08-12 S postgres
+ 
+  2756       root     352  1304  122928 82436    8  3044    0  5368   116   136 188336    1582     47  1 2014-08-12 S polkitd (2 T)
+ 
+ 
+  
+ 
+ Memory usage per user:
+ 
+ <nowiki>----------------------
+</nowiki>
+       USER COUNT USER-TIME SYS-TIME MEM-TOTAL
+ 
+       root    25 21h07m46s    3m37s 6875.16 MiB
+ 
+   postgres    17       24s      22s 34.52 MiB
+ 
+ messagebus     1        0s       0s 0.12 MiB
+ 
+ 
+ 
+ Memory usage by processes with same names:
+ 
+ <nowiki>------------------------------------------
+</nowiki>
+      CMD COUNT USER-TIME SYS-TIME MEM-TOTAL
+ 
+     java     1 21h07m44s    3m32s 6867.77 MiB
+ 
+ postgres    17       24s      22s 34.52 MiB
+ 
+   python     1        0s       0s 2.91 MiB
+ 
+     sshd     3        0s       0s 2.17 MiB
+ 
+     Rest    14        2s       3s 2.43 MiB
+ 
+ 
+ 
+ Process information per CPU (main-threads only):
+ 
+ CPU Count USER-TIME SYS-TIME MEM-TOTAL
+ 
+   0    10        2s       0s 15.36 MiB
+ 
+   1    17       14s      15s 12.55 MiB
+ 
+   2     9        6s       7s 9.21 MiB
+ 
+   3     7 21h07m47s    3m35s 6872.68 MiB
+ 
+
+
+We can see, that we still have more than enough RAM free and everything is OK!
