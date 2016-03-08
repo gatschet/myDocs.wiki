@@ -8,8 +8,8 @@ There are two way to make a one-to-one relationship:
 
 == Normal OneToOne Realationship ==
 
-[[https://github.com/gatschet/repository/myDocs/master/OneToOneNormal.png|alt=octocat]]
-[[Image:OneToOneNormal.png|250px]]
+
+[[https://github.com/gatschet/myDocs/blob/master/250px-OneToMany.png|alt=octocat]]
 
 
 Java code for parent entity Fragment:
@@ -117,8 +117,7 @@ The fragmentData has no realationship to fragment.
 
 In JPA the inverse OneToOne must use the mappedBy attribute (with some exceptions), this makes the JPA provider use the foreign key and mapping information in the source mapping to define the target mapping.
 
-
-[[File:OneToOneInverse.png|250px]]
+[[https://github.com/gatschet/myDocs/blob/master/250px-OneToOneInverse.png|alt=octocat]]
 
 
 Java code for parent entity Fragment:
@@ -243,7 +242,8 @@ ALTER TABLE "FRAGMENT_DATA"
 
 In a one-to-many relationship, each row in the related to table can be related to many rows in the relating table. This allows frequently used information to be saved only once in a table and referenced many times in all other tables. In a one-to-many relationship between Table A and Table B, each row in Table A is linked to 0, 1 or many rows in Table B. The number of rows in Table A is almost always less than the number of rows in Table B.
 
-[[File:OneToMany.png|250px]]
+[[https://github.com/gatschet/myDocs/blob/master/250px-OneToMany.png|alt=octocat]]
+
 
 Notice that each row in the Fragment table is related to 0, 1 or many rows in the ReferenceBlock table. This makes intuitive sense because an Fragment can have 0, 1 or more than 1 ReferenceBlocks.
 
@@ -350,7 +350,7 @@ ALTER TABLE "REFERENCE_BLOCK"
 Turning around the OneToMany relationship, the relationship between the Fragment table and the ReferenceBlock table is a many-to-
 one relationship.
 
-[[File:OneToMany.png|250px]]
+[[https://github.com/gatschet/myDocs/blob/master/250px-OneToMany.png|alt=octocat]]
 
 The SQL code is exactly the same like in OneToMany relationship. The only thing we change is the jpa code in ReferenceBlock
 
