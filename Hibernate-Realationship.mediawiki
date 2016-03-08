@@ -8,7 +8,7 @@ There are two way to make a one-to-one relationship:
 
 == Normal OneToOne Realationship ==
 
-[[File:OneToOneNormal.png|250px]]
+[[Image:OneToOneNormal.png|250px]]
 
 
 Java code for parent entity Fragment:
