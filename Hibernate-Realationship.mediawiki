@@ -13,7 +13,8 @@ There are two way to make a one-to-one relationship:
 
 Java code for parent entity Fragment:
 
-  <source lang="java">
+<source lang="java">
+
   @Entity
   @Table(name = "\"FRAGMENT\"")
   public class Fragment implements Serializable {
@@ -40,7 +41,7 @@ Java code for parent entity Fragment:
   
   	//...
   }  
-  </source>
+</source>
 
 SQL code to generate table fragment in database. 
 
@@ -123,7 +124,7 @@ Java code for parent entity Fragment:
 
 Look at the special function setFragmentData()
 
-  <source lang="java">
+<source lang="java">
   @Entity
   @Table(name = "\"FRAGMENT\"")
   public class Fragment implements Serializable {
@@ -153,7 +154,7 @@ Look at the special function setFragmentData()
   
   	//...
   }  
-  </source>
+</source>
 
 SQL code to generate table fragment in database. 
 
@@ -247,7 +248,7 @@ Notice that each row in the Fragment table is related to 0, 1 or many rows in th
 
 Java code for parent entity Fragment:
 
-  <source lang="java">
+<source lang="java">
   @Entity
   @Table(name = "\"FRAGMENT\"")
   public class Fragment implements Serializable {
@@ -273,7 +274,7 @@ Java code for parent entity Fragment:
   
   	//...
   }  
-  </source>
+</source>
 
 SQL code to generate table fragment in database. 
 
