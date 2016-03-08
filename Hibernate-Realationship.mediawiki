@@ -1,0 +1,392 @@
+= OneToOne Realationship =
+
+In a one-to-one relationship, each row in one database table is linked to 1 and only 1 other row in another table. In a one-to-one relationship between Table A and Table B, each row in Table A is linked to another row in Table B. The number of rows in Table A must equal the number of rows in Table B.
+
+'''One-to-one relationship makes only sense, when a value or child entity must be lazy loaded. In every other case, integrate the value in parent entity!'''
+
+There are two way to make a one-to-one relationship:
+
+== Normal OneToOne Realationship ==
+
+[[File:OneToOneNormal.png|250px]]
+
+
+Java code for parent entity Fragment:
+
+  <source lang="java">
+  @Entity
+  @Table(name = "\"FRAGMENT\"")
+  public class Fragment implements Serializable {
+  
+  	@Id
+  	@TableGenerator(name = "fragmentSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"",
+  			valueColumnName = "\"VALUE\"", pkColumnValue = "FRAGMENT")
+  	@GeneratedValue(strategy = GenerationType.TABLE, generator = "fragmentSequence")
+  	@Column(name = "\"ID\"")
+  	private Long id;
+  
+  	@OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+  	@JoinColumn(name = "\"FRAGMENT_DATA_ID\"")
+  	@NotNull
+  	private FragmentData fragmentData;
+  
+  	public FragmentData getFragmentData() {
+  		return fragmentData;
+  	}
+  
+  	public void setFragmentData(final FragmentData fragmentData) {
+  		this.fragmentData = fragmentData;
+  	}
+  
+  	//...
+  }  
+  </source>
+
+SQL code to generate table fragment in database. 
+
+Fragment has a foreign key to fragmentData.
+
+<source lang="sql">
+
+    CREATE TABLE aura."FRAGMENT"
+    (
+      "ID" bigint NOT NULL,
+      "FRAGMENT_DATA_ID" bigint NOT NULL,
+      CONSTRAINT "PK_FRAGMENT" PRIMARY KEY ("ID" ),
+      CONSTRAINT "FK_FRAGMENT_FRAGMENT_DATA" FOREIGN KEY ("FRAGMENT_DATA_ID")
+          REFERENCES aura."FRAGMENT_DATA" ("ID") MATCH SIMPLE
+          ON UPDATE CASCADE ON DELETE CASCADE
+    )
+    WITH (
+      OIDS=FALSE
+    );
+    ALTER TABLE aura."FRAGMENT"
+      OWNER TO aura;
+</source>
+
+Code for child entity FragmentData:
+
+<source lang="java">
+Entity
+@Table(name = "\"FRAGMENT_DATA\"")
+public class FragmentData implements Serializable {
+
+	private static final long serialVersionUID = 1L;
+
+	@Id
+	@TableGenerator(name = "fragmentDataSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"",
+			valueColumnName = "\"VALUE\"", pkColumnValue = "FRAGMENT_DATA")
+	@GeneratedValue(strategy = GenerationType.TABLE, generator = "fragmentDataSequence")
+	@Column(name = "\"ID\"")
+	private Long id;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(final Long id) {
+		this.id = id;
+	}
+	//...
+}
+</source>
+
+SQL code to generate table fragmentData in database.
+
+The fragmentData has no realationship to fragment.
+
+<source lang="sql">
+
+    CREATE TABLE "aura"."FRAGMENT_DATA"
+    (
+       "ID" bigint NOT NULL, 
+       CONSTRAINT "PK_FRAGMENT_DATA" PRIMARY KEY ("ID")
+       ) 
+    WITH (
+      OIDS = TRUE
+    );
+    ALTER TABLE "aura"."FRAGMENT_DATA" OWNER TO aura;
+</source>
+
+
+'''The problem is, if we delete the fragment, fragmentData will not automatically deleted! Because of this reason, it's often better to use the inverse approach. Otherwise we must delete fragmentData in business logic.'''
+
+== Inverse OneToOne Realationship ==
+
+In JPA the inverse OneToOne must use the mappedBy attribute (with some exceptions), this makes the JPA provider use the foreign key and mapping information in the source mapping to define the target mapping.
+
+
+[[File:OneToOneInverse.png|250px]]
+
+
+Java code for parent entity Fragment:
+
+Look at the special function setFragmentData()
+
+  <source lang="java">
+  @Entity
+  @Table(name = "\"FRAGMENT\"")
+  public class Fragment implements Serializable {
+  
+  	@Id
+  	@TableGenerator(name = "fragmentSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"",
+  			valueColumnName = "\"VALUE\"", pkColumnValue = "FRAGMENT")
+  	@GeneratedValue(strategy = GenerationType.TABLE, generator = "fragmentSequence")
+  	@Column(name = "\"ID\"")
+  	private Long id;
+  
+	@OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, mappedBy = "fragment")
+	private FragmentData fragmentData;
+  
+	public FragmentData getFragmentData() {
+		return fragmentData;
+	}
+
+	public void setFragmentData(final FragmentData fragmentData) {
+		this.fragmentData = fragmentData;
+
+		if (this.fragmentData != null) {
+			this.fragmentData.setFragment(this);
+		}
+
+	}
+  
+  	//...
+  }  
+  </source>
+
+SQL code to generate table fragment in database. 
+
+Fragment has a foreign key to fragmentData.
+
+<source lang="sql">
+
+    CREATE TABLE aura."FRAGMENT"
+    (
+      "ID" bigint NOT NULL,
+      CONSTRAINT "PK_FRAGMENT" PRIMARY KEY ("ID" ),
+    )
+    WITH (
+      OIDS=FALSE
+    );
+    ALTER TABLE aura."FRAGMENT"
+      OWNER TO aura;
+</source>
+
+Code for child entity FragmentData:
+
+<source lang="java">
+Entity
+@Table(name = "\"FRAGMENT_DATA\"")
+public class FragmentData implements Serializable {
+
+	private static final long serialVersionUID = 1L;
+
+	@Id
+	@TableGenerator(name = "fragmentDataSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"",
+			valueColumnName = "\"VALUE\"", pkColumnValue = "FRAGMENT_DATA")
+	@GeneratedValue(strategy = GenerationType.TABLE, generator = "fragmentDataSequence")
+	@Column(name = "\"ID\"")
+	private Long id;
+
+	@OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+	@JoinColumn(name = "\"FRAGMENT_ID\"")
+	@NotNull
+	private Fragment fragment;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(final Long id) {
+		this.id = id;
+	}
+
+	public Fragment getFragment() {
+		return fragment;
+	}
+
+	public void setFragment(final Fragment fragment) {
+		this.fragment = fragment;
+	}
+	//...
+}
+</source>
+
+SQL code to generate table fragmentData in database.
+
+The fragmentData has no realationship to fragment.
+
+<source lang="sql">
+
+CREATE TABLE "FRAGMENT_DATA"
+(
+  "ID" bigint NOT NULL,
+  "DATA" oid NOT NULL,
+  "FRAGMENT_ID" bigint NOT NULL,
+  CONSTRAINT "PK_FRAGMENT_DATA" PRIMARY KEY ("ID" ),
+  CONSTRAINT "FK_FRAGMENT_DATA_FRAGMENT" FOREIGN KEY ("FRAGMENT_ID")
+      REFERENCES "FRAGMENT" ("ID") MATCH SIMPLE
+      ON UPDATE CASCADE ON DELETE CASCADE
+)
+WITH (
+  OIDS=TRUE
+);
+ALTER TABLE "FRAGMENT_DATA"
+  OWNER TO aura;
+</source>
+
+
+= OneToMany relationship =
+
+In a one-to-many relationship, each row in the related to table can be related to many rows in the relating table. This allows frequently used information to be saved only once in a table and referenced many times in all other tables. In a one-to-many relationship between Table A and Table B, each row in Table A is linked to 0, 1 or many rows in Table B. The number of rows in Table A is almost always less than the number of rows in Table B.
+
+[[File:OneToMany.png|250px]]
+
+Notice that each row in the Fragment table is related to 0, 1 or many rows in the ReferenceBlock table. This makes intuitive sense because an Fragment can have 0, 1 or more than 1 ReferenceBlocks.
+
+Java code for parent entity Fragment:
+
+  <source lang="java">
+  @Entity
+  @Table(name = "\"FRAGMENT\"")
+  public class Fragment implements Serializable {
+  
+  	@Id
+  	@TableGenerator(name = "fragmentSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"",
+  			valueColumnName = "\"VALUE\"", pkColumnValue = "FRAGMENT")
+  	@GeneratedValue(strategy = GenerationType.TABLE, generator = "fragmentSequence")
+  	@Column(name = "\"ID\"")
+  	private Long id;
+  
+	@OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+	@JoinColumn(name = "\"FRAGMENT_ID\"", nullable = false)
+	private List<ReferenceBlock> referenceBlocks;
+
+	public List<ReferenceBlock> getReferenceBlocks() {
+		return referenceBlocks;
+	}
+
+	public void setReferenceBlocks(final List<ReferenceBlock> referenceBlocks) {
+		this.referenceBlocks = referenceBlocks;
+	}
+  
+  	//...
+  }  
+  </source>
+
+SQL code to generate table fragment in database. 
+
+Fragment table on DB does not known the ReferenceBlock!.
+
+<source lang="sql">
+
+CREATE TABLE "FRAGMENT"
+(
+  "ID" bigint NOT NULL,
+  CONSTRAINT "PK_FRAGMENT" PRIMARY KEY ("ID" ),
+)
+WITH (
+  OIDS=FALSE
+);
+ALTER TABLE "FRAGMENT"
+  OWNER TO aura;
+</source>
+
+
+Code for child entity ReferenceBlock:
+
+<source lang="java">
+Entity
+@Table(name = "\"REFERENCE_BLOCK\"")
+public class ReferenceBlock implements Serializable {
+
+	private static final long serialVersionUID = 1L;
+
+	@Id
+	@TableGenerator(name = "referenceBlockSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"",
+			valueColumnName = "\"VALUE\"", pkColumnValue = "REFERENCE_BLOCK")
+	@GeneratedValue(strategy = GenerationType.TABLE, generator = "referenceBlockSequence")
+	@Column(name = "\"ID\"")
+	private Long id;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(final Long id) {
+		this.id = id;
+	}
+	//...
+}
+</source>
+
+SQL code to generate table fragmentData in database.
+
+The ReferenceBlock on DB stores the ID from related Fragment.
+
+<source lang="sql">
+
+CREATE TABLE "REFERENCE_BLOCK"
+(
+  "ID" bigint NOT NULL,
+  "FRAGMENT_ID" bigint NOT NULL,
+  CONSTRAINT "PK_REFERENCE_BLOCK" PRIMARY KEY ("ID" ),
+  CONSTRAINT "FK_REFERENCE_BLOCK-FRAGMENT" FOREIGN KEY ("FRAGMENT_ID")
+      REFERENCES "FRAGMENT" ("ID") MATCH SIMPLE
+      ON UPDATE CASCADE ON DELETE CASCADE
+)
+WITH (
+  OIDS=FALSE
+);
+ALTER TABLE "REFERENCE_BLOCK"
+  OWNER TO aura;
+</source>
+
+= ManyToOne relationship =
+
+Turning around the OneToMany relationship, the relationship between the Fragment table and the ReferenceBlock table is a many-to-
+one relationship.
+
+[[File:OneToMany.png|250px]]
+
+The SQL code is exactly the same like in OneToMany relationship. The only thing we change is the jpa code in ReferenceBlock
+
+Code for child entity ReferenceBlock in a ManyToOne relationship:
+
+<source lang="java">
+Entity
+@Table(name = "\"REFERENCE_BLOCK\"")
+public class ReferenceBlock implements Serializable {
+
+	private static final long serialVersionUID = 1L;
+
+	@Id
+	@TableGenerator(name = "referenceBlockSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"",
+			valueColumnName = "\"VALUE\"", pkColumnValue = "REFERENCE_BLOCK")
+	@GeneratedValue(strategy = GenerationType.TABLE, generator = "referenceBlockSequence")
+	@Column(name = "\"ID\"")
+	private Long id;
+
+	@ManyToOne
+	@JoinColumn(name = "\"FRAGMENT_ID\"")
+	private Fragment fragment;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(final Long id) {
+		this.id = id;
+	}
+
+	public Fragment getFragment() {
+		return fragment;
+	}
+
+	public void setFragment(final Fragment fragment) {
+		this.fragment = fragment;
+	}
+	//...
+}
+</source>
