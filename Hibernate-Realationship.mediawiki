@@ -9,7 +9,7 @@ There are two way to make a one-to-one relationship:
 == Normal OneToOne Realationship ==
 
 
-[[https://github.com/gatschet/myDocs/blob/master/250px-OneToMany.png|alt=octocat]]
+[[https://github.com/gatschet/myDocs/blob/master/OneToOneNormal.png|alt=octocat]]
 
 
 Java code for parent entity Fragment:
@@ -117,7 +117,7 @@ The fragmentData has no realationship to fragment.
 
 In JPA the inverse OneToOne must use the mappedBy attribute (with some exceptions), this makes the JPA provider use the foreign key and mapping information in the source mapping to define the target mapping.
 
-[[https://github.com/gatschet/myDocs/blob/master/250px-OneToOneInverse.png|alt=octocat]]
+[[https://github.com/gatschet/myDocs/blob/master/OneToOneInverse.png|alt=octocat]]
 
 
 Java code for parent entity Fragment:
