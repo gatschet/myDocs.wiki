@@ -1,0 +1,204 @@
+= General Information about Enterprise Beans =
+== Session beans ==
+In the Java Platform, Enterprise Edition specifications, a Session Bean is a type of Enterprise Bean. The other types are the Message-driven bean and Java Persistence API entities (Entity Bean).
+
+
+Contrary to JPA Entities, which represent persistent data maintained in a database, a Session Bean implements a business task and is hosted by an EJB container.
+
+A session bean performs operations, such as calculations or database access, for the client. Although a session bean can be transactional, it is not recoverable should a system crash occur. Session bean objects either '''can be stateless''' or '''can maintain conversational state''' across methods and transactions. If a session bean maintains state, then the EJB container manages this state if the object must be removed from memory. However, the session bean object itself must manage its own persistent data.
+
+
+=== Stateless Session Beans ===
+Stateless Session Beans (SLSB) are '''not tied to one client''' and there is '''no guarantee for one client to get the same instance with each method invocation '''(some containers may create and destroy beans with each method invocation session, this is an implementation-specific decision, but instances are typically pooled - and I don't mention clustered environments). In other words, '''although stateless beans may have instance variables, these fields are not specific to one client,''' so don't rely on them between remote calls
+
+
+=== Stateful Session Beans ===
+In contrast, Stateful Session Beans (SFSB) are '''dedicated to one client for their entire life''', there is no swapping or pooling of instances and maintain conversational state. This means that the instance variables of the bean '''can keep data relative to the client between method invocations.''' And this makes possible to have interdependent method calls (changes made by one method affect subsequent method calls). Multistep processes (a registration process, a shopping cart, a booking process...) are typical use cases for SFSB.
+
+If you are using SFSB, then you must avoid injecting them into classes that are multithreaded in nature, such JSF managed beans (you don't want it to be shared by all clients). 
+
+
+== Managed Beans ==
+In JSF 2.0, Java bean that can be accessed from JSF page is called Managed Bean. The managed bean can be a normal Java bean, which contains the getter and setter methods, business logic or even a backing bean
+
+You can use annotations to define the scope in which the bean will be stored. You can specify one of the following scopes for a bean class:
+
+* Application (@ApplicationScoped): Application scope persists across all users’ interactions with a web application.
+* Session (@SessionScoped): Session scope persists across multiple HTTP requests in a web application.
+* View (@ViewScoped): View scope persists during a user’s interaction with a single page (view) of a web application.
+* Request (@RequestScoped): Request scope persists during a single HTTP request in a web application.
+
+
+== Serialization ==
+Serialization is the process of making the object’s state persistent. That means the state of the object is converted into stream of bytes and stored in a file. In the same way we can use the deserialization concept to bring back the object’s state from bytes. This is one of the important concepts in Java programming because this serialization is mostly used in the networking programming. The objects which need to be transmitted through network have to be converted as bytes, for that purpose every class or interface must implement Serialization interface. It is a marker interface without any methods.
+
+
+== The transient keyword ==
+By default all the variables in the object get converted into a persistent state. In some cases, you may want to avoid persisting some variables because you don’t have the necessity to persist those variables. So you can declare those variables as transient. '''If the variable is declared as transient, then it will not be persisted.''' It is the main purpose of the transient keyword.
+
+
+It's typically used for stuff that would be incorrect or irrelevant when the object is unserialized, or stuff that it'd be less-than-safe to store (passwords, decrypted data, that sort of thing), or non-serializable stuff that could be easily reconstructed.
+
+= Best practices for developing enterprise beans =
+
+
+== Stateless Session Beans ==
+=== Example: ===
+
+<source lang="java">
+@Stateless
+public class MyStatelesService {
+
+
+    @Inject
+    MyDao myDao;
+
+
+    @Inject
+    OtherService otherService;
+
+
+    private Entity entity; //not recommend to have private members!
+
+
+    public Entity getXXX() {
+        return xxx;
+    }
+}
+
+</source>
+
+=== Coding Rules ===
+Stateless Session Beans:
+
+* should not implement java.io.Serializable
+* can inject other services and dao.
+* Should not have private fields.''' '''(no guarantee for one client to get the same instance twice)
+
+
+== Stateful Session Beans ==
+=== Example: ===
+
+<source lang="java">
+@Stateful 
+public class MyStatefulService { 
+
+
+    /** 
+     * Table to store something per session! 
+     */ 
+    private final Map<Long, Object> mySessionMap = new HashMap<Long, Object>();
+
+
+    @Inject 
+    Logger log; 
+
+
+    @Inject 
+    transient DashboardConfigurationService dashboardConfigurationService; 
+
+
+    public void putxxx(){ 
+    }  
+}
+</source>
+
+=== Coding Rules ===
+Stateful Session Beans:
+
+* should not implement java.io.Serializable
+* can inject other services and dao.
+* Can have private fields.''' '''(dedicated to one client for their entire life)
+
+
+== Managed Beans ==
+=== Example: ===
+
+<source lang="java">
+@Named 
+@SessionScoped 
+public class MyBackingBean implements Serializable { 
+
+
+    private static final long serialVersionUID = 1L; 
+
+
+    @Inject 
+    Logger log; 
+
+
+    @Inject 
+    transient MyService myService; 
+
+
+    private MySessionObject mySessionObject; 
+
+
+    void setMySessionObject(final MySessionObject mySessionObject) { 
+        this.mySessionObject = mySessionObject; 
+    } 
+
+
+    MySessionObject getMySessionObject() { 
+        return mySessionObject; 
+    } 
+
+}
+</source>
+
+=== Coding Rules ===
+Managed Beans:
+
+* Must implement java.io.Serializable
+* Can inject services 
+* All injected services except Logger must be “transient”
+* Can have private fields.''' '''(It depends on the scope, in which the bean and their members will be stored)
+
+
+== Entity ==
+=== Example: ===
+
+<source lang="java">
+@Entity 
+@Table(name = "\"MY_ENTITY\"") 
+public class MyEntity implements Serializable { 
+
+    private static final long serialVersionUID = 1L; 
+
+
+    @Id 
+    @TableGenerator(name = "intervalSequence", table = "\"SEQUENCE_TABLE\"", pkColumnName = "\"NAME\"", 
+    valueColumnName = "\"VALUE\"", pkColumnValue = "MY_ENTITY") 
+    @GeneratedValue(strategy = GenerationType.TABLE, generator = "intervalSequence") 
+    @Column(name = "\"ID\"") 
+    private Long id; 
+
+    @Column(name = "\"MY_VALUE\"") 
+    @NotNull 
+    private int myValue; 
+
+
+    // Not Stored in DB. Just temporary paremeter of entity! 
+    @Transient 
+    private int myTempvar; 
+
+
+    public int getMyValue() { 
+        return myValue; 
+    } 
+
+
+    public void setMyValue(int myValue) { 
+        this.myValue = myValue; 
+    } 
+
+}
+</source>
+
+=== Coding Rules ===
+Entites:
+
+* Must implement java.io.Serializable
+* Can't inject services
+* Private fields will be stored in DB (serialized)
+* Private fields which will not stored in DB must have annotation @Transient
